@@ -256,7 +256,7 @@
       <ul class="guide">
         <li>이름과 아이디를 남겨주세요-!</li>
         <li>내가 쓴 메시지는 오른쪽 위 <b>···</b>를 눌러 <b>수정·삭제</b>할 수 있어요.<br>(메시지를 쓴 기기·브라우저에서만 가능해요.)</li>
-        <li>다른 메시지에 <b>♡ 마음</b>을 누를 수 있어요. 한 번 더 누르면 취소돼요.</li>
+        <li>다른 메시지와 답글에 <b>♡ 마음</b>을 누를 수 있어요. 한 번 더 누르면 취소돼요.</li>
         <li>답글은 타로만 달 수 있어요.</li>
       </ul>
     </div>
@@ -336,6 +336,18 @@ async function makeFirebaseBackend(){
     addReply: (id, reply) => fs.updateDoc(ref(id), { replies: fs.arrayUnion(reply) }),
     setReplies: (id, replies) => fs.updateDoc(ref(id), { replies }),
     deletePost: (id) => fs.deleteDoc(ref(id)),
+    // 답글 마음: replyLikes/{답글ID}_{사용자ID} 문서 1개 = 마음 1개 → 1명당 1번
+    subscribeReplyLikes(onData){
+      return fs.onSnapshot(fs.collection(db, "replyLikes"), (snap) => {
+        const m = {};
+        snap.docs.forEach(d => { const x = d.data(); if (x.replyId && x.uid) (m[x.replyId] ||= {})[x.uid] = true; });
+        onData(m);
+      }, (e) => console.error(e));
+    },
+    toggleReplyLike(postId, replyId, on){
+      const uid = auth.currentUser.uid, r = fs.doc(db, "replyLikes", replyId + "_" + uid);
+      return on ? fs.setDoc(r, { postId, replyId, uid }) : fs.deleteDoc(r);
+    },
     onAuth(cb){
       au.getRedirectResult(auth).catch(() => {});
       const sha256 = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -382,6 +394,15 @@ function makeDemoBackend(){
     async addReply(id, r){ patch(id, p => ({ ...p, replies: [...(p.replies || []), r] })); },
     async setReplies(id, replies){ patch(id, p => ({ ...p, replies })); },
     async deletePost(id){ write(read().filter(p => p.id !== id)); },
+    subscribeReplyLikes(f){
+      const get = () => { try { return JSON.parse(store.get("yearend-demo-rlikes") || "null") || { r1: { a: true, b: true } }; } catch { return {}; } };
+      this._rl = f; setTimeout(() => f(get()), 200);
+      this._rlGet = get;
+    },
+    async toggleReplyLike(postId, replyId, on){
+      const m = this._rlGet(); const x = { ...(m[replyId] || {}) }; on ? (x[uid] = true) : delete x[uid]; m[replyId] = x;
+      store.set("yearend-demo-rlikes", JSON.stringify(m)); this._rl?.(m);
+    },
     onAuth(cb){ authCbs.push(cb); cb(isOwner()); },
     async login(){ setOwner(true); },
     async logout(){ setOwner(false); }
@@ -600,7 +621,11 @@ function replyRow(n, p, r, last){
   };
   const to = el("div", "rto"); to.append("답글 대상: ", el("b", null, "@" + (validHandle(p.handle) ? p.handle : (p.name || "익명"))));
   x.text.before(to); x.text.textContent = r.text;
-  x.act.append(decoAct(ICON.reply), decoAct(ICON.rt), decoAct(ICON.like), decoAct(ICON.bm), decoAct(ICON.share));
+  const like = actBtn("like", "답글 좋아요");
+  const uid = backend?.uid?.(), likes = replyLikes[r.id] || {}, on = !!(uid && likes[uid]);
+  setAct(like, on ? ICON.likeOn : ICON.like, count(likes)); like.classList.toggle("on", on); like.setAttribute("aria-pressed", on);
+  like.onclick = () => toggleReplyLike(p.id, r.id, like);
+  x.act.append(decoAct(ICON.reply), decoAct(ICON.rt), like, decoAct(ICON.bm), decoAct(ICON.share));
   x.time.dataset.at = at;
   if (r.editedAt) { x.edited.hidden = false; x.edited.title = fullTime(r.editedAt) + " 수정"; }
   return x.row;
@@ -630,6 +655,23 @@ function inlineEdit(textEl, current, save, limit){
   requestAnimationFrame(() => { sync(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
 }
 const startEdit = (n) => inlineEdit(n.text, n.post.text, (t) => backend.editPost(n.post.id, t), MAX_LEN);
+
+let replyLikes = {};
+const pendingR = new Set();
+async function toggleReplyLike(postId, replyId, btn){
+  const uid = backend.uid();
+  if (!uid) { toast("잠시 후 다시 눌러주세요"); return; }
+  if (pendingR.has(replyId)) return;
+  const on = !replyLikes[replyId]?.[uid];
+  const x = { ...(replyLikes[replyId] || {}) }; on ? (x[uid] = true) : delete x[uid];
+  replyLikes = { ...replyLikes, [replyId]: x };
+  setAct(btn, on ? ICON.likeOn : ICON.like, count(x)); btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on);
+  if (on) { btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop"); }
+  pendingR.add(replyId);
+  try { await backend.toggleReplyLike(postId, replyId, on); }
+  catch (e) { console.error(e); toast("반영하지 못했어요"); }
+  finally { pendingR.delete(replyId); }
+}
 
 async function toggle(n, field){
   const uid = backend.uid();
@@ -756,6 +798,7 @@ try { backend = DEMO ? makeDemoBackend() : await makeFirebaseBackend(); }
 catch (e) { console.error(e); $("loading").textContent = "서버에 연결하지 못했어요. 잠시 후 새로고침해 주세요."; throw e; }
 
 const slow = setTimeout(() => { const l = $("loading"); if (l) l.textContent = "연결이 느려요. 조금만 기다려 주세요…"; }, 10000);
+backend.subscribeReplyLikes((m) => { if (pendingR.size) return; replyLikes = m; render(lastPosts); });
 backend.subscribe((posts) => { clearTimeout(slow); render(posts); },
   (e) => { clearTimeout(slow); console.error(e); const l = $("loading"); if (l) l.textContent = "메시지를 불러오지 못했어요."; });
 
