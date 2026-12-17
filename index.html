@@ -152,7 +152,8 @@
   .text-in{width:100%;border:0;background:transparent;color:var(--fg);font:inherit;font-size:19px;line-height:1.4;resize:none;outline:none;padding:12px 0 4px;min-height:120px}
   .cfoot{display:flex;align-items:center;justify-content:flex-end;min-height:45px;gap:10px;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
   .hint{color:var(--sub);font-size:13px;flex:1;line-height:1.4}
-  .cnt{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums;margin-right:10px}
+  .tcount{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:6px 0 2px;border-top:1px solid var(--line)}
+  .cnt{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
   .cnt.over{color:var(--danger);font-weight:700}
   .ring{width:24px;height:24px} .ring circle{fill:none;stroke-width:2.5}
   .ring .bgc{stroke:var(--line)} .ring .fgc{stroke:var(--accent);stroke-linecap:round}
@@ -258,6 +259,10 @@
       <div class="handle-wrap">@<input class="name-in" id="handleIn" maxlength="30" placeholder="아이디 (필수)" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></div>
       <label class="sr" for="textIn">메시지</label>
       <textarea class="text-in" id="textIn" placeholder="연말 메시지를 남겨주세요!"></textarea>
+      <div class="tcount">
+        <span class="cnt" id="cnt">0 / 500자</span>
+        <svg class="ring" id="ring" viewBox="0 0 24 24" hidden><circle class="bgc" cx="12" cy="12" r="10"/><circle class="fgc" id="ringFg" cx="12" cy="12" r="10" transform="rotate(-90 12 12)"/></svg>
+      </div>
       <div class="err" id="err"></div>
     </div>
     <ul class="guide">
@@ -267,10 +272,6 @@
         <li>다른 메시지와 답글에 <b>♡ 마음</b>을 누를 수 있어요. 한 번 더 누르면 취소돼요.</li>
         <li>답글은 타로만 달 수 있어요.</li>
     </ul>
-  </div>
-  <div class="cfoot">
-    <span class="cnt" id="cnt">0 / 500자</span>
-    <svg class="ring" id="ring" viewBox="0 0 24 24" hidden><circle class="bgc" cx="12" cy="12" r="10"/><circle class="fgc" id="ringFg" cx="12" cy="12" r="10" transform="rotate(-90 12 12)"/></svg>
   </div>
 </form>
 <div class="toast" id="toast" role="status"></div>
