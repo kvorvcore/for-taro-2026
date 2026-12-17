@@ -38,7 +38,7 @@
   .search button{color:var(--accent);font-weight:600;white-space:nowrap}
 
   /* banner + profile */
-  .banner{height:150px;position:relative;overflow:hidden;background:linear-gradient(160deg,#0b1d3a,#24456e)}
+  .banner{aspect-ratio:3/1;max-height:220px;width:100%;position:relative;overflow:hidden;background:#cfe3f1 url("banner.gif") center 62%/cover no-repeat;image-rendering:pixelated}
   .banner canvas{position:absolute;inset:0;width:100%;height:100%}
   .banner .yr{position:absolute;right:18px;bottom:12px;color:#fff;font-weight:800;font-size:32px;letter-spacing:-1px;line-height:1}
   .banner .yr span{font-size:13px;font-weight:600;letter-spacing:0;opacity:.8;display:block;text-align:right;margin-top:4px}
@@ -181,7 +181,6 @@
   <div id="demoNotice" class="notice" hidden>미리보기(데모 모드)예요. 처음 보이는 3개는 예시 메시지이고, 새로 쓴 글은 이 브라우저에만 저장돼요. 맨 아래 '타로 로그인'을 누르면 답글 기능을 체험할 수 있어요.</div>
 
   <section class="banner" aria-hidden="true">
-    <canvas id="snow"></canvas>
   </section>
   <section class="profile">
     <img class="pav" id="ownerAvatar" alt="">
@@ -765,21 +764,6 @@ const toggleLogin = async () => {
 };
 $("loginBtn").onclick = toggleLogin; $("ownerBtn").onclick = toggleLogin;
 
-/* ---------- 배너 눈 ---------- */
-(() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cv = $("snow"), ctx = cv.getContext("2d");
-  let W, H, flakes;
-  const resize = () => { const r = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
-    flakes = Array.from({ length: Math.round(W / 9) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + .6, s: Math.random() * .4 + .2, w: Math.random() * 6 })); };
-  resize(); addEventListener("resize", resize);
-  (function tick(t){
-    ctx.clearRect(0, 0, W, H); ctx.fillStyle = "rgba(255,255,255,.85)";
-    for (const f of flakes) { f.y += f.s; f.x += Math.sin(t / 1400 + f.w) * .25; if (f.y > H + 3) { f.y = -3; f.x = Math.random() * W; }
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); }
-    requestAnimationFrame(tick);
-  })(0);
-})();
 </script>
 </body>
 </html>
