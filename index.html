@@ -533,6 +533,7 @@ sheet.onsubmit = async (e) => {
   e.preventDefault();
   const name = nameIn.value.trim(), text = textIn.value.trim(), handle = handleIn.value.trim();
   if (!handle) { $("err").textContent = "아이디를 입력해 주세요."; handleIn.focus(); return; }
+  if (handle === OWNER.handle.replace(/^@/, "") && !isOwner) { $("err").textContent = "이 아이디는 " + OWNER.name + "만 쓸 수 있어요."; handleIn.focus(); return; }
   if (!validHandle(handle)) { $("err").textContent = "아이디는 영문 소문자, 숫자, _, . 만 30자까지 쓸 수 있어요. 마침표(.)는 맨 앞·맨 끝에 쓰거나 연달아 쓸 수 없어요."; handleIn.focus(); return; }
   if (!name) { $("err").textContent = "이름을 입력해 주세요."; nameIn.focus(); return; }
   if (!text || [...text].length > MAX_LEN) return;
@@ -614,7 +615,7 @@ function buildTweet(p){
   r.more.onclick = (e) => {
     e.stopPropagation();
     const items = [];
-    if (isAuthor(n.post)) items.push({ icon: ICON_EDIT, label: "수정", run: () => startEdit(n) });
+    if (isOwner || isAuthor(n.post)) items.push({ icon: ICON_EDIT, label: "수정", run: () => startEdit(n) });
     if (isOwner || isAuthor(n.post)) items.push({ icon: ICON_DEL, label: "삭제", danger: true, run: async () => {
       if (!(await ask("이 메시지를 삭제할까요? 되돌릴 수 없어요."))) return;
       try { await backend.deletePost(n.post.id); toast("삭제했어요"); } catch (er) { console.error(er); toast("삭제하지 못했어요"); }
