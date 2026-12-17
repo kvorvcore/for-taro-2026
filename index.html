@@ -152,6 +152,8 @@
   .text-in{width:100%;border:0;background:transparent;color:var(--fg);font:inherit;font-size:19px;line-height:1.4;resize:none;outline:none;padding:12px 0 4px;min-height:120px}
   .cfoot{display:flex;align-items:center;justify-content:flex-end;min-height:45px;gap:10px;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
   .hint{color:var(--sub);font-size:13px;flex:1;line-height:1.4}
+  .cnt{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums;margin-right:10px}
+  .cnt.over{color:var(--danger);font-weight:700}
   .ring{width:24px;height:24px} .ring circle{fill:none;stroke-width:2.5}
   .ring .bgc{stroke:var(--line)} .ring .fgc{stroke:var(--accent);stroke-linecap:round}
   .ring.warn .fgc{stroke:#ffd400} .ring.over .fgc{stroke:var(--danger)}
@@ -267,6 +269,7 @@
     </ul>
   </div>
   <div class="cfoot">
+    <span class="cnt" id="cnt">0 / 500자</span>
     <svg class="ring" id="ring" viewBox="0 0 24 24" hidden><circle class="bgc" cx="12" cy="12" r="10"/><circle class="fgc" id="ringFg" cx="12" cy="12" r="10" transform="rotate(-90 12 12)"/></svg>
   </div>
 </form>
@@ -516,6 +519,7 @@ function syncComposer(){
   $("ringFg").style.strokeDashoffset = C * (1 - Math.min(n / MAX_LEN, 1));
   ring.classList.toggle("warn", n > MAX_LEN - 40 && n <= MAX_LEN);
   ring.classList.toggle("over", n > MAX_LEN);
+  $("cnt").textContent = n.toLocaleString("ko-KR") + " / " + MAX_LEN + "자"; $("cnt").classList.toggle("over", n > MAX_LEN);
   postBtn.disabled = !nameIn.value.trim() || !$("handleIn").value.trim() || !textIn.value.trim() || n > MAX_LEN || posting;
 }
 nameIn.oninput = () => { $("err").textContent = ""; syncComposer(); };
