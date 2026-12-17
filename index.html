@@ -113,7 +113,8 @@
   .empty b{display:block;color:var(--fg);font-size:22px;font-weight:800;margin-bottom:6px}
   .notice{margin:0;padding:10px 16px;font-size:13px;background:color-mix(in srgb,#ffd400 18%,var(--bg));border-bottom:1px solid var(--line)}
   .foot{padding:24px 16px;text-align:center;color:var(--sub);font-size:13px}
-  .foot button{color:var(--sub);text-decoration:underline;min-height:40px}
+  .foot button{color:var(--sub);text-decoration:underline;min-height:40px;line-height:1.5}
+  .foot small{font-size:12px;text-decoration:none;display:inline-block}
 
   /* FAB + bottom nav */
   .fab{position:fixed;z-index:30;right:max(16px,calc(50% - 284px));bottom:calc(72px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
@@ -204,7 +205,7 @@
     <div class="loading" id="loading">메시지를 불러오는 중…</div>
   </main>
 
-  <footer class="foot"><button id="loginBtn">타로 로그인 (타로만 가능)</button></footer>
+  <footer class="foot"><button id="loginBtn">타로 로그인<br><small>(타로만 가능 ㅋㅋ)</small></button></footer>
 </div>
 
 <button class="fab" id="fab" aria-label="메시지 남기기">
@@ -752,7 +753,8 @@ backend.subscribe((posts) => { clearTimeout(slow); render(posts); },
 
 backend.onAuth((owner, googleUser) => {
   isOwner = owner;
-  $("loginBtn").textContent = owner ? OWNER.name + " 로그아웃" : OWNER.name + " 로그인 (" + OWNER.name + "만 가능)";
+  if (owner) $("loginBtn").textContent = OWNER.name + " 로그아웃";
+  else $("loginBtn").replaceChildren(OWNER.name + " 로그인", document.createElement("br"), el("small", null, "(" + OWNER.name + "만 가능 ㅋㅋ)"));
   $("ownerBtn").hidden = !owner;
   if (googleUser && !owner) { toast(OWNER.name + " 계정이 아니에요"); backend.logout(); }
   render(lastPosts);
