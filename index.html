@@ -65,6 +65,10 @@
   .acol{display:flex;flex-direction:column;align-items:center;flex:none}
   .ln{flex:1;width:2px;background:light-dark(#cfd9de,#333639);margin:4px 0 -10px;border-radius:1px}
   .rto{color:var(--sub);font-size:14px}
+  .pinlbl{display:flex;gap:12px;align-items:center;padding:10px 16px 0;color:var(--sub);font-size:13px;font-weight:700}
+  .pinlbl span:first-child{width:44px;display:flex;justify-content:flex-end;flex:none}
+  .pinlbl svg{width:15px;height:15px}
+  .pinned .row{padding-top:4px}
   .rto b{color:var(--accent);font-weight:400}
   .tweet.enter{animation:enter .45s cubic-bezier(.2,.8,.2,1)}
   .tweet.flash{animation:flash 1.6s ease}
@@ -293,6 +297,22 @@ const firebaseConfig = {
 };
 
 const MAX_LEN = 500;          // 메시지 한 개 최대 글자 수
+
+// 타임라인 맨 위에 고정되는 메인 트윗
+const PINNED = {
+  date: "2026-12-17",
+  text: `사랑하는 친구들!! 안녕하세요🪽
+올 한 해 정말 고생 많이하셨고 감사했어요.
+힘든 일도 재밌는 일도 이런 일도 저런 일도 많으셨겠지만!
+행복했던 기억만 가지고 내년도 함께 잘 맞아보아요🧑🏻‍🩰
+
+저에게 올 해는 개인적으로 정말...
+무력하고 체력적으로도 힘든 한 해였는데
+곁에 있던 여러분이 힘이 많이 되었던 것 같아요
+제 친구가 되어주셔서, 그리고 메시지 남기러
+이 페이지도 방문해주셔서 감사합니다!
+사랑해요🫰🏻❤️`
+};
 /* ========================================================= */
 
 const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -739,13 +759,43 @@ function visible(p){
 const EMPTY = { all: ["아직 메시지가 없어요", "오른쪽 아래 + 버튼으로 첫 메시지를 남겨주세요!"],
   replied: ["답글 단 메시지가 아직 없어요", "곧 답장할게요"] };
 
+let pinned = null;
+function renderPinned(tl){
+  if (!pinned) {
+    const root = el("article", "tweet pinned"); root.id = "pinned";
+    const lbl = el("div", "pinlbl"), ic = el("span");
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 2.5l6 6-2 .5-3.6 3.6.6 4.4-1.5 1.5-4.2-4.2L5 20l-1-1 5.7-5.8-4.2-4.2L7 7.5l4.4.6L15 4.5z"/></svg>';
+    lbl.append(ic, el("span", null, "메인에 올림"));
+    const x = makeRow();
+    x.av.src = ownerAv; x.name.textContent = OWNER.name; x.sub.textContent = OWNER.handle;
+    const [y, m, d] = PINNED.date.split("-").map(Number);
+    x.time.textContent = `${y}. ${m}. ${d}.`;
+    x.more.hidden = true; x.ln.hidden = true;
+    x.text.textContent = PINNED.text;
+    const like = actBtn("like", "메인 트윗 좋아요");
+    like.onclick = () => toggleReplyLike("pinned", "pinned", like);
+    x.act.append(decoAct(ICON.reply), decoAct(ICON.rt), like, decoAct(ICON.bm), decoAct(ICON.share));
+    root.append(lbl, x.row);
+    pinned = { root, like };
+  }
+  if (!pendingR.has("pinned")) {
+    const uid = backend?.uid?.(), likes = replyLikes.pinned || {}, on = !!(uid && likes[uid]);
+    setAct(pinned.like, on ? ICON.likeOn : ICON.like, count(likes)); pinned.like.classList.toggle("on", on); pinned.like.setAttribute("aria-pressed", on);
+  }
+  const show = tab === "all" && !q;
+  if (!show) { pinned.root.remove(); return null; }
+  if (tl.firstChild !== pinned.root) tl.prepend(pinned.root);
+  return pinned.root;
+}
+
 function render(posts){
   lastPosts = posts;
   const tl = $("timeline");
   $("loading")?.remove();
+  const pinEl = renderPinned(tl);
   const ids = new Set(posts.map(p => p.id));
   for (const [id, n] of nodes) if (!ids.has(id)) { n.root.remove(); nodes.delete(id); }
-  let prev = null, shown = 0;
+  let prev = pinEl, shown = 0;
   posts.forEach(p => {
     let n = nodes.get(p.id);
     const pend = n && [...pending].some(k => k.startsWith(p.id));
