@@ -28,6 +28,9 @@
   @media (max-width:600px){.wrap{border:0}}
 
   /* top bar */
+  .topbar{display:none!important}
+  body.searching .topbar{display:flex!important}
+  body.searching .tabs{top:53px}
   .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:6px 16px;padding-top:max(6px,env(safe-area-inset-top));min-height:53px;
     background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .topbar h1{font-size:19px;font-weight:800;margin:0;line-height:1.2}
@@ -52,7 +55,7 @@
   .owner-pill{position:absolute;right:16px;top:12px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
 
   /* icon tabs */
-  .tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:53px;z-index:15;background:var(--bg)}
+  .tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15;background:var(--bg)}
   .tabs button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;height:52px;color:var(--sub);position:relative;font-weight:700;font-size:16px}
   .tabs button svg{width:24px;height:24px}
   .tabs button[aria-selected=true]{color:var(--fg)}
@@ -846,8 +849,8 @@ $("navBell").onclick = () => {
   closeSearch(); setTab("all"); scrollTo({ top: 0, behavior: "smooth" });
   toast(n ? `새 메시지 ${n}개` : "새 메시지가 없어요");
 };
-function openSearch(){ $("topTitle").hidden = true; $("searchBar").hidden = false; $("searchIn").focus(); }
-function closeSearch(){ if ($("searchBar").hidden) return; $("searchBar").hidden = true; $("topTitle").hidden = false; $("searchIn").value = ""; q = ""; render(lastPosts); }
+function openSearch(){ document.body.classList.add("searching"); $("topTitle").hidden = true; $("searchBar").hidden = false; $("searchIn").focus(); }
+function closeSearch(){ if ($("searchBar").hidden) return; $("searchBar").hidden = true; document.body.classList.remove("searching"); $("topTitle").hidden = false; $("searchIn").value = ""; q = ""; render(lastPosts); }
 $("navSearch").onclick = openSearch; $("searchClose").onclick = closeSearch;
 $("searchIn").oninput = (e) => { q = e.target.value.trim(); render(lastPosts); };
 
