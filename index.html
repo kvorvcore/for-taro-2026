@@ -177,7 +177,7 @@
     </label>
   </header>
 
-  <div id="demoNotice" class="notice" hidden>미리보기(데모 모드)예요. 처음 보이는 3개는 예시 메시지이고, 새로 쓴 글은 이 브라우저에만 저장돼요. 맨 아래 '주인 로그인'을 누르면 답글 기능을 체험할 수 있어요.</div>
+  <div id="demoNotice" class="notice" hidden>미리보기(데모 모드)예요. 처음 보이는 3개는 예시 메시지이고, 새로 쓴 글은 이 브라우저에만 저장돼요. 맨 아래 '타로 로그인'을 누르면 답글 기능을 체험할 수 있어요.</div>
 
   <section class="banner" aria-hidden="true">
     <canvas id="snow"></canvas>
@@ -205,7 +205,7 @@
     <div class="loading" id="loading">메시지를 불러오는 중…</div>
   </main>
 
-  <footer class="foot"><button id="loginBtn">주인 로그인</button></footer>
+  <footer class="foot"><button id="loginBtn">타로 로그인 (타로만 가능)</button></footer>
 </div>
 
 <button class="fab" id="fab" aria-label="메시지 남기기">
@@ -753,9 +753,9 @@ backend.subscribe((posts) => { clearTimeout(slow); render(posts); },
 
 backend.onAuth((owner, googleUser) => {
   isOwner = owner;
-  $("loginBtn").textContent = owner ? "주인 로그아웃" : "주인 로그인";
+  $("loginBtn").textContent = owner ? OWNER.name + " 로그아웃" : OWNER.name + " 로그인 (" + OWNER.name + "만 가능)";
   $("ownerBtn").hidden = !owner;
-  if (googleUser && !owner) { toast("주인 계정이 아니에요"); backend.logout(); }
+  if (googleUser && !owner) { toast(OWNER.name + " 계정이 아니에요"); backend.logout(); }
   render(lastPosts);
 });
 const toggleLogin = async () => {
