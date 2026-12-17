@@ -152,6 +152,9 @@
   .ring .bgc{stroke:var(--line)} .ring .fgc{stroke:var(--accent);stroke-linecap:round}
   .ring.warn .fgc{stroke:#ffd400} .ring.over .fgc{stroke:var(--danger)}
   .err{color:var(--danger);font-size:13px;margin-top:6px}
+  .guide{margin:16px 0 0;padding:12px 14px 12px 30px;border-radius:12px;background:var(--hover);border:1px solid var(--line);color:var(--sub);font-size:13px;line-height:1.55}
+  .guide li+li{margin-top:4px}
+  .guide b{color:var(--fg);font-weight:600}
 
   .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.4);padding:24px}
   .modal div{background:var(--bg);color:var(--fg);border-radius:16px;padding:24px;max-width:320px;width:100%}
@@ -250,6 +253,12 @@
       <label class="sr" for="textIn">메시지</label>
       <textarea class="text-in" id="textIn" placeholder="연말 메시지를 남겨주세요!"></textarea>
       <div class="err" id="err"></div>
+      <ul class="guide">
+        <li>이름과 아이디는 꼭 써야 해요.</li>
+        <li>내가 쓴 메시지는 오른쪽 위 <b>···</b>를 눌러 <b>수정·삭제</b>할 수 있어요. 메시지를 쓴 기기·브라우저에서만 가능해요.</li>
+        <li>다른 메시지에 <b>♡ 마음</b>을 누를 수 있어요. 한 번 더 누르면 취소돼요.</li>
+        <li>답글은 타로만 달 수 있어요.</li>
+      </ul>
     </div>
   </div>
   <div class="cfoot">
@@ -559,7 +568,7 @@ function buildTweet(p){
     e.stopPropagation();
     const items = [];
     if (isAuthor(n.post)) items.push({ icon: ICON_EDIT, label: "수정", run: () => startEdit(n) });
-    if (isOwner) items.push({ icon: ICON_DEL, label: "삭제", danger: true, run: async () => {
+    if (isOwner || isAuthor(n.post)) items.push({ icon: ICON_DEL, label: "삭제", danger: true, run: async () => {
       if (!(await ask("이 메시지를 삭제할까요? 되돌릴 수 없어요."))) return;
       try { await backend.deletePost(n.post.id); toast("삭제했어요"); } catch (er) { console.error(er); toast("삭제하지 못했어요"); }
     } });
