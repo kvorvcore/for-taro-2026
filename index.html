@@ -57,7 +57,8 @@
   /* icon tabs */
   .tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15;background:var(--bg)}
   .tabs button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;height:52px;color:var(--sub);position:relative;font-weight:700;font-size:16px}
-  .tabs button svg{width:24px;height:24px}
+  .tabs button svg{width:22px;height:22px;flex:none}
+  .tabs button{white-space:nowrap;font-size:15px}
   .tabs button[aria-selected=true]{color:var(--fg)}
   .tabs button[aria-selected=true]::after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:4px;border-radius:2px;background:var(--fg)}
   
@@ -215,6 +216,9 @@
     </button>
     <button role="tab" data-tab="replied" aria-selected="false" aria-label="답글 달린 메시지">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5h.5c4.2 0 7.5 3.1 7.5 7 0 4.2-3.6 7-8 7h-.4L7 21v-3.3C5.2 16.5 4 14.2 4 11.5z"/></svg>답글
+    </button>
+    <button role="tab" data-tab="rt" aria-selected="false" aria-label="재게시한 메시지">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V7.5a2 2 0 012-2H17M14 2.5l3 3-3 3M19.5 15v1.5a2 2 0 01-2 2H7M10 21.5l-3-3 3-3"/></svg>재게시물
     </button>
   </nav>
 
@@ -783,11 +787,13 @@ function fillTweet(n, p){
 function visible(p){
   const uid = backend?.uid?.();
   if (tab === "replied" && !(p.replies || []).length) return false;
+  if (tab === "rt" && !p.retweetedAt) return false;
   if (q) { const s = q.toLowerCase(); if (![p.name, p.handle, p.text].some(v => (v || "").toLowerCase().includes(s.replace(/^@/, "")))) return false; }
   return true;
 }
 const EMPTY = { all: ["아직 메시지가 없어요", "오른쪽 아래 + 버튼으로 첫 메시지를 남겨주세요!"],
-  replied: ["답글 단 메시지가 아직 없어요", "곧 답장할게요"] };
+  replied: ["답글 단 메시지가 아직 없어요", "곧 답장할게요"],
+  rt: ["재게시한 메시지가 아직 없어요", "마음에 드는 메시지를 곧 재게시할게요"] };
 
 let pinned = null;
 function renderPinned(tl){
