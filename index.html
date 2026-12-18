@@ -107,6 +107,10 @@
   .act.deco{cursor:default}
   .act.locked{cursor:default} .act.locked:hover{color:var(--sub)}
   .act.like.pop svg{animation:pop .35s ease}
+  .act.rt.on{color:var(--rt)}
+  button.act.rt:hover{color:var(--rt);background:color-mix(in srgb,var(--rt) 10%,transparent)}
+  .rtlbl{padding-bottom:0}
+  .tweet.reposted .row{padding-top:4px}
   @keyframes pop{40%{transform:scale(1.35)}}
 
   .rbox{display:flex;gap:12px;padding:8px 16px 14px;align-items:flex-start}
@@ -353,7 +357,8 @@ async function makeFirebaseBackend(){
             createdAt: x.createdAt?.toMillis?.() ?? Date.now(),
             replies: Array.isArray(x.replies) ? x.replies : [],
             likes: x.likes && typeof x.likes === "object" ? x.likes : {},
-            authorId: x.authorId || null, editedAt: x.editedAt?.toMillis?.() ?? null };
+            authorId: x.authorId || null, editedAt: x.editedAt?.toMillis?.() ?? null,
+            retweetedAt: x.retweetedAt?.toMillis?.() ?? null };
         }));
       }, onError);
     },
@@ -364,6 +369,7 @@ async function makeFirebaseBackend(){
     editPost: (id, text) => fs.updateDoc(ref(id), { text, editedAt: fs.serverTimestamp() }),
     toggle: (id, field, on) => fs.updateDoc(ref(id), { [`${field}.${auth.currentUser.uid}`]: on ? true : fs.deleteField() }),
     addReply: (id, reply) => fs.updateDoc(ref(id), { replies: fs.arrayUnion(reply) }),
+    setRetweet: (id, on) => fs.updateDoc(ref(id), { retweetedAt: on ? fs.serverTimestamp() : fs.deleteField() }),
     setReplies: (id, replies) => fs.updateDoc(ref(id), { replies }),
     deletePost: (id) => fs.deleteDoc(ref(id)),
     // 답글 마음: replyLikes/{답글ID}_{사용자ID} 문서 1개 = 마음 1개 → 1명당 1번
@@ -422,6 +428,7 @@ function makeDemoBackend(){
     async editPost(id, text){ patch(id, p => ({ ...p, text, editedAt: Date.now() })); },
     async toggle(id, field, on){ patch(id, p => { const m = { ...(p[field] || {}) }; on ? (m[uid] = true) : delete m[uid]; p[field] = m; return p; }); },
     async addReply(id, r){ patch(id, p => ({ ...p, replies: [...(p.replies || []), r] })); },
+    async setRetweet(id, on){ patch(id, p => { const q = { ...p }; if (on) q.retweetedAt = Date.now(); else delete q.retweetedAt; return q; }); },
     async setReplies(id, replies){ patch(id, p => ({ ...p, replies })); },
     async deletePost(id){ write(read().filter(p => p.id !== id)); },
     subscribeReplyLikes(f){
@@ -611,11 +618,19 @@ function buildTweet(p){
   const r = makeRow();
   r.more.setAttribute("aria-label", "더 보기");
   const reply = actBtn("reply", "답글"), like = actBtn("like", "좋아요");
-  const rt = decoAct(ICON.rt), bm = decoAct(ICON.bm), share = decoAct(ICON.share);
+  const rt = actBtn("rt", "재게시"), bm = decoAct(ICON.bm), share = decoAct(ICON.share);
   r.act.append(reply, rt, like, bm, share);
   const replies = el("div", "replies");
-  root.append(r.row, replies);
-  const n = { root, ...r, reply, like, replies, box: null, post: p };
+  const rtlbl = el("div", "pinlbl rtlbl"), rtic = el("span");
+  rtic.innerHTML = ICON.rt; rtlbl.append(rtic, el("span", null, OWNER.name + " 님이 재게시함")); rtlbl.hidden = true;
+  root.append(rtlbl, r.row, replies);
+  const n = { root, ...r, reply, like, rt, rtlbl, replies, box: null, post: p };
+  rt.onclick = async () => {
+    if (!isOwner) { toast("재게시는 " + OWNER.name + "만 할 수 있어요"); return; }
+    const on = !n.post.retweetedAt;
+    try { await backend.setRetweet(n.post.id, on); toast(on ? "재게시했어요" : "재게시를 취소했어요"); }
+    catch (e) { console.error(e); toast("반영하지 못했어요"); }
+  };
 
   r.more.onclick = (e) => {
     e.stopPropagation();
@@ -755,6 +770,9 @@ function fillTweet(n, p){
   setAct(n.reply, ICON.reply, reps.length);
   n.reply.classList.toggle("locked", !isOwner);
   const likeOn = !!(uid && p.likes?.[uid]);
+  const rtOn = !!p.retweetedAt;
+  setAct(n.rt, ICON.rt, rtOn ? 1 : 0); n.rt.classList.toggle("on", rtOn); n.rt.classList.toggle("locked", !isOwner); n.rt.setAttribute("aria-pressed", rtOn);
+  n.rtlbl.hidden = !rtOn; n.root.classList.toggle("reposted", rtOn);
   setAct(n.like, likeOn ? ICON.likeOn : ICON.like, count(p.likes)); n.like.classList.toggle("on", likeOn); n.like.setAttribute("aria-pressed", likeOn);
   if (!isOwner && n.box) closeBox(n);
   n.ln.hidden = !reps.length;
@@ -801,6 +819,8 @@ function renderPinned(tl){
 }
 
 function render(posts){
+  // 재게시한 글은 재게시한 시각 기준으로 위로 올라감
+  posts = [...posts].sort((a, b) => (b.retweetedAt || b.createdAt) - (a.retweetedAt || a.createdAt));
   lastPosts = posts;
   const tl = $("timeline");
   $("loading")?.remove();
